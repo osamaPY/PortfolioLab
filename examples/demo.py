@@ -1,0 +1,42 @@
+"""Compare sample and Ledoit-Wolf allocation on synthetic returns."""
+
+import numpy as np
+
+from portfoliolab import (
+    ledoit_wolf_covariance,
+    ledoit_wolf_shrinkage,
+    min_variance_weights,
+    risk_contributions,
+    risk_parity_weights,
+    sample_covariance,
+)
+
+
+def _report(label, cov):
+    weights = min_variance_weights(cov)
+    parity = risk_parity_weights(cov)
+    print(f"{label}")
+    print(f"  min variance weights: {np.round(weights, 4)}")
+    print(f"  min variance vol: {np.sqrt(weights @ cov @ weights):.5f}")
+    print(f"  risk parity weights: {np.round(parity, 4)}")
+    print(f"  risk parity vol: {np.sqrt(parity @ cov @ parity):.5f}")
+    print(f"  risk contributions: {np.round(risk_contributions(parity, cov), 4)}")
+
+
+def main():
+    rng = np.random.default_rng(7)
+    factor = rng.normal(0.0, 0.01, size=(250, 1))
+    loadings = np.array([1.0, 0.6, -0.3, 0.0])
+    shocks = rng.normal(0.0, 1.0, size=(250, 4)) * np.array([0.01, 0.015, 0.008, 0.02])
+    returns = factor * loadings + shocks
+
+    sample = sample_covariance(returns)
+    shrunk = ledoit_wolf_covariance(returns)
+    print(f"sample volatility: {np.round(np.sqrt(np.diag(sample)), 5)}")
+    print(f"ledoit-wolf shrinkage: {ledoit_wolf_shrinkage(returns):.4f}")
+    _report("sample covariance", sample)
+    _report("ledoit-wolf covariance", shrunk)
+
+
+if __name__ == "__main__":
+    main()
