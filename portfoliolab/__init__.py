@@ -6,6 +6,8 @@ from .covariance import (
     sample_covariance,
 )
 from .optimizers import (
+    EfficientFrontier,
+    efficient_frontier,
     min_variance_weights,
     risk_contributions,
     risk_parity_weights,
@@ -13,7 +15,9 @@ from .optimizers import (
 from .rolling import RollingAllocation, rolling_allocations
 
 __all__ = [
+    "EfficientFrontier",
     "RollingAllocation",
+    "efficient_frontier",
     "ledoit_wolf_covariance",
     "ledoit_wolf_shrinkage",
     "min_variance_weights",
@@ -22,4 +26,3 @@ __all__ = [
     "rolling_allocations",
     "sample_covariance",
 ]
-
