@@ -27,6 +27,10 @@ quant research set.
   mean-variance frontier from the minimum-variance portfolio to the
   highest-expected-return asset, returning returns, volatilities and weights
   (`EfficientFrontier`).
+- `check_weights(weights, ...)`: checks sum-to-one, optional position bounds
+  and an optional one-way turnover limit, returning a `ConstraintReport`.
+- `stress_covariance(cov, volatility_multipliers=None, correlation=None)`:
+  scales asset volatilities and/or replaces pairwise correlations.
 
 ## Install
 
@@ -35,7 +39,7 @@ Requires Python 3.10+, NumPy and SciPy.
 Install the tagged release from GitHub:
 
 ```powershell
-pip install "portfoliolab @ git+https://github.com/osamaPY/PortfolioLab.git@v0.3.0"
+pip install "portfoliolab @ git+https://github.com/osamaPY/PortfolioLab.git@v0.4.0"
 ```
 
 For development:
@@ -86,6 +90,10 @@ ledoit-wolf covariance
 rolling min variance (window 60, rebalance every 21 days)
   sample: oos vol 0.00599, total turnover 1.7744, mean turnover after build 0.0860
   ledoit-wolf: oos vol 0.00618, total turnover 1.5302, mean turnover after build 0.0589
+correlation 0.9 stress on sample min variance
+  vol 0.00564 -> 0.01003, rebalance turnover 0.3908
+60% weight cap: ok=False
+  weight 2 is 0.609153, above maximum 0.6
 ```
 
 ## Method notes
@@ -113,6 +121,16 @@ per sweep until the weights change by less than `1e-12` (it raises
 expected-return equality constraint for each target return. If every expected
 return is equal, the frontier is the single minimum-variance point.
 
+`stress_covariance` multiplies variances by `m_i * m_j` when given volatility
+multipliers. If `correlation` is given, it replaces every pairwise correlation
+with that value while keeping the stressed volatilities.
+
+`check_weights` reports sum, bound and turnover breaches in
+`ConstraintReport.violations` instead of raising. Structural problems
+(non-numeric values, non-finite values, mismatched lengths) raise `ValueError`,
+as do invalid limits. Turnover is `0.5 * sum(abs(w - previous))` and needs a
+valid `previous_weights` portfolio.
+
 Rolling allocation sets weights at index `t` from returns `t - window`
 through `t - 1` and applies them from day `t` to the next rebalance, so an
 estimation day is never part of the return it predicts. Turnover is one-way
@@ -131,7 +149,11 @@ Writes a self-contained `docs/index.html` from a fixed seed: daily
 volatilities, sample and Ledoit-Wolf covariance heatmaps, the efficient
 frontier for both covariance matrices with minimum-variance and risk parity
 points marked, and rolling minimum-variance returns and turnover with
-0/5/10/20 bps trading costs. Costs are applied only in the report, as
+0/5/10/20 bps trading costs. It also runs three covariance stress scenarios
+(double volatility, a triple volatility shock to asset 4, and all pairwise
+correlations set to 0.9) with re-minimized weights and turnover, and checks the
+static portfolios against a 60% position cap and the rolling rebalances against
+a 0.10 one-way turnover budget. Costs are applied only in the report, as
 `cost_bps / 10000` times one-way turnover on each rebalance day. The page is
 built from one synthetic four-asset sample, not market data.
 
@@ -148,6 +170,12 @@ built from one synthetic four-asset sample, not market data.
   must return valid weights.
 - For `efficient_frontier`, `expected_returns` must be a finite 1D array with
   one value per asset and `n_points` an integer of at least 2.
+- For `stress_covariance`, volatility multipliers must be positive and finite
+  with one value per asset, and `correlation` must lie in `(-1/(n-1), 1)` so
+  the stressed covariance stays positive definite.
+- For `check_weights`, bounds must satisfy `0 <= min_weight <= max_weight <= 1`,
+  `previous_weights` must be a valid long-only portfolio when given, and
+  `max_turnover` requires `previous_weights`.
 
 ## Tests
 
@@ -156,17 +184,21 @@ pytest
 python examples/demo.py
 ```
 
-150 tests cover the covariance formulas, agreement with scikit-learn, weight
+214 tests cover the covariance formulas, agreement with scikit-learn, weight
 optimality and KKT conditions, frontier monotonicity and KKT conditions, equal
 risk contributions, scale invariance, rolling window isolation, turnover and
-report cost accounting, report structure and input validation.
+report cost accounting, stress covariance scaling and correlation shocks,
+constraint checks, report structure and input validation.
 
 ## Limitations
 
-- Long-only fully invested portfolios only. There are no upper bounds,
-  turnover penalties or stress tests yet.
+- Long-only fully invested portfolios only. The allocators take no position
+  caps or turnover penalties; `check_weights` only reports whether weights
+  respect those limits.
 - Risk parity weights are always strictly positive, so zero positions are not
   possible.
 - Rolling allocation reports turnover but does not charge trading costs.
 - The report is a single synthetic sample; the frontier uses historical mean
   returns as expected returns, which are noisy.
+- Stress scenarios are simple shocks to one covariance estimate, not
+  historical crisis replays.

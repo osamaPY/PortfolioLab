@@ -3,6 +3,7 @@
 import numpy as np
 
 from portfoliolab import (
+    check_weights,
     ledoit_wolf_covariance,
     ledoit_wolf_shrinkage,
     min_variance_weights,
@@ -10,6 +11,7 @@ from portfoliolab import (
     risk_parity_weights,
     rolling_allocations,
     sample_covariance,
+    stress_covariance,
 )
 
 
@@ -51,6 +53,22 @@ def main():
             f"total turnover {result.turnover.sum():.4f}, "
             f"mean turnover after build {result.turnover[1:].mean():.4f}"
         )
+
+    weights = min_variance_weights(sample)
+    stressed = stress_covariance(sample, correlation=0.9)
+    stressed_weights = min_variance_weights(stressed)
+    base_vol = np.sqrt(weights @ sample @ weights)
+    stressed_vol = np.sqrt(weights @ stressed @ weights)
+    turnover = 0.5 * np.sum(np.abs(stressed_weights - weights))
+    print("correlation 0.9 stress on sample min variance")
+    print(
+        f"  vol {base_vol:.5f} -> {stressed_vol:.5f}, "
+        f"rebalance turnover {turnover:.4f}"
+    )
+    check = check_weights(weights, max_weight=0.6)
+    print(f"60% weight cap: ok={check.ok}")
+    for violation in check.violations:
+        print(f"  {violation}")
 
 
 if __name__ == "__main__":

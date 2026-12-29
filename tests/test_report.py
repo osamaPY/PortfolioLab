@@ -7,13 +7,17 @@ import pytest
 from portfoliolab import min_variance_weights, rolling_allocations
 from reports.build_report import (
     LABELS,
+    MAX_WEIGHT,
     _heatmap_table,
     _net_returns,
     _svg_line_chart,
     build_report,
+    constraint_cases,
     covariance_matrices,
     frontier_cases,
     rolling_cases,
+    rolling_turnover_checks,
+    stress_cases,
     synthetic_returns,
 )
 
@@ -26,12 +30,13 @@ def _assert_plain_report(text):
         "Covariance estimates",
         "Efficient frontier",
         "Rolling allocation and turnover",
+        "Stress tests and constraints",
         "What the numbers show",
         "Limitations",
     ):
         assert f"<h2>{heading}</h2>" in text
     assert text.count("<svg viewBox=") == 2
-    assert text.count("<table>") == 5
+    assert text.count("<table>") == 7
     for marker in ("<script", "<link", " src=", " href="):
         assert marker not in text
     assert re.search(
@@ -91,6 +96,57 @@ def test_rolling_cases_have_both_estimators():
         assert allocation.rebalance_indices[0] == 60
         assert allocation.portfolio_returns.shape == (190,)
         assert allocation.turnover[0] == 1.0
+
+
+def test_stress_cases_cover_each_estimator_and_scenario():
+    returns = synthetic_returns()
+    sample, shrunk, _, mu = covariance_matrices(returns)
+    cases = frontier_cases(mu, sample, shrunk)
+    rows = stress_cases(cases)
+    assert len(rows) == 2 * 3
+    assert {row.covariance for row in rows} == {
+        "sample covariance",
+        "Ledoit-Wolf covariance",
+    }
+    assert {row.scenario for row in rows} == {
+        "volatility x2",
+        "asset 4 volatility x3",
+        "correlation 0.9",
+    }
+    for row in rows:
+        assert row.volatility > 0.0
+        assert row.ratio >= 1.0
+        assert row.rebalance_turnover >= 0.0
+    doubled = [row for row in rows if row.scenario == "volatility x2"]
+    assert all(row.ratio == pytest.approx(2.0) for row in doubled)
+    # Scaling every volatility by 2 leaves weights unchanged up to solver tolerance.
+    assert all(row.rebalance_turnover < 1e-4 for row in doubled)
+
+
+def test_constraint_cases_flag_the_capped_sample_portfolio():
+    returns = synthetic_returns()
+    sample, shrunk, _, mu = covariance_matrices(returns)
+    cases = frontier_cases(mu, sample, shrunk)
+    rows = constraint_cases(cases)
+    assert len(rows) == 4
+    failed = [row.portfolio for row in rows if not row.report.ok]
+    assert failed == ["sample covariance, minimum variance"]
+    for row in rows:
+        assert max(row.weights) <= MAX_WEIGHT or row.portfolio == failed[0]
+
+
+def test_rolling_turnover_checks_use_rebalances_after_first_build():
+    returns = synthetic_returns()
+    cases = rolling_cases(returns)
+    counts = rolling_turnover_checks(cases)
+    assert [name for name, _, _ in counts] == ["sample", "Ledoit-Wolf"]
+    for name, failures, total in counts:
+        assert total == 9
+        assert 0 <= failures <= total
+    assert {name: failures for name, failures, _ in counts} == {
+        "sample": 3,
+        "Ledoit-Wolf": 1,
+    }
 
 
 def test_net_returns_charges_turnover_on_rebalance_days_only():

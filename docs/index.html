@@ -163,8 +163,21 @@ rebalance day.</p>
 </section>
 
 <section>
+<h2>Stress tests and constraints</h2>
+<p>Each scenario stresses the covariance matrix, then measures the volatility of
+the current minimum-variance portfolio and the one-way turnover needed to
+re-minimize under the stressed matrix.</p>
+<div class="table-wrap"><table><thead><tr><th>covariance</th><th>scenario</th><th>volatility</th><th>x base</th><th>rebalance turnover</th></tr></thead><tbody><tr><th scope="row">sample covariance</th><td>volatility x2</td><td>0.01127</td><td>2.00</td><td>0.0000</td></tr><tr><th scope="row">sample covariance</th><td>asset 4 volatility x3</td><td>0.00659</td><td>1.17</td><td>0.0586</td></tr><tr><th scope="row">sample covariance</th><td>correlation 0.9</td><td>0.01003</td><td>1.78</td><td>0.3908</td></tr><tr><th scope="row">Ledoit-Wolf covariance</th><td>volatility x2</td><td>0.01184</td><td>2.00</td><td>0.0000</td></tr><tr><th scope="row">Ledoit-Wolf covariance</th><td>asset 4 volatility x3</td><td>0.00719</td><td>1.21</td><td>0.0679</td></tr><tr><th scope="row">Ledoit-Wolf covariance</th><td>correlation 0.9</td><td>0.01061</td><td>1.79</td><td>0.4236</td></tr></tbody></table></div>
+<p class="caption">Volatility is daily; "x base" is scenario volatility divided
+by unstressed volatility of the same weights.</p>
+<p>Weights are also checked against a 60% position cap and
+sum-to-one.</p>
+<div class="table-wrap"><table><thead><tr><th>portfolio</th><th>weights</th><th>status</th><th>violations</th></tr></thead><tbody><tr><th scope="row">sample covariance, minimum variance</th><td class="wrap">0.2428, 0.0938, 0.6092, 0.0542</td><td>violation</td><td class="wrap">weight 2 is 0.609153, above maximum 0.6</td></tr><tr><th scope="row">sample covariance, risk parity</th><td class="wrap">0.2350, 0.1831, 0.4347, 0.1472</td><td>ok</td><td class="wrap">none</td></tr><tr><th scope="row">Ledoit-Wolf covariance, minimum variance</th><td class="wrap">0.2461, 0.1101, 0.5764, 0.0674</td><td>ok</td><td class="wrap">none</td></tr><tr><th scope="row">Ledoit-Wolf covariance, risk parity</th><td class="wrap">0.2389, 0.1910, 0.4148, 0.1553</td><td>ok</td><td class="wrap">none</td></tr></tbody></table></div>
+</section>
+
+<section>
 <h2>What the numbers show</h2>
-<ul><li>Ledoit-Wolf shrinkage intensity is 0.0558. Minimum-variance volatility is 0.00564 with the sample covariance and 0.00592 with Ledoit-Wolf.</li><li>Rolling minimum variance total turnover is 1.7744 for sample covariance and 1.5302 for Ledoit-Wolf. Mean turnover after the first build is 0.0860 and 0.0589.</li><li>Charging 10 bps per unit of one-way turnover lowers the cumulative return by 0.17 percentage points for sample covariance and 0.14 for Ledoit-Wolf.</li></ul>
+<ul><li>Ledoit-Wolf shrinkage intensity is 0.0558. Minimum-variance volatility is 0.00564 with the sample covariance and 0.00592 with Ledoit-Wolf.</li><li>Rolling minimum variance total turnover is 1.7744 for sample covariance and 1.5302 for Ledoit-Wolf. Mean turnover after the first build is 0.0860 and 0.0589.</li><li>Charging 10 bps per unit of one-way turnover lowers the cumulative return by 0.17 percentage points for sample covariance and 0.14 for Ledoit-Wolf.</li><li>Setting every pairwise correlation to 0.9 raises the volatility of the minimum-variance portfolio by 1.78x for sample covariance and 1.79x for Ledoit-Wolf, and re-minimizing would need one-way turnover 0.3908 and 0.4236.</li><li>Under a 60% position cap, 1 of 4 portfolios break it (sample covariance, minimum variance). The 0.10 one-way turnover budget after the first build is exceeded at 3 of 9 rebalances for sample, 1 of 9 rebalances for Ledoit-Wolf.</li></ul>
 </section>
 
 <section>
@@ -178,6 +191,8 @@ risk-free asset.</li>
 <li>Rolling allocation uses one window (60 days) and one rebalance
 schedule (21 days). Transaction costs are applied in the report
 only, not by <code>rolling_allocations</code>.</li>
+<li>Stress scenarios are simple shocks to one covariance estimate, not
+historical crisis replays.</li>
 </ul>
 </section>
 
