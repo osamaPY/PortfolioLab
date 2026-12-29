@@ -10,12 +10,16 @@ from .optimizers import (
     risk_contributions,
     risk_parity_weights,
 )
+from .rolling import RollingAllocation, rolling_allocations
 
 __all__ = [
+    "RollingAllocation",
     "ledoit_wolf_covariance",
     "ledoit_wolf_shrinkage",
     "min_variance_weights",
     "risk_contributions",
     "risk_parity_weights",
+    "rolling_allocations",
     "sample_covariance",
 ]
+

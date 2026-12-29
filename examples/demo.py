@@ -8,6 +8,7 @@ from portfoliolab import (
     min_variance_weights,
     risk_contributions,
     risk_parity_weights,
+    rolling_allocations,
     sample_covariance,
 )
 
@@ -36,6 +37,20 @@ def main():
     print(f"ledoit-wolf shrinkage: {ledoit_wolf_shrinkage(returns):.4f}")
     _report("sample covariance", sample)
     _report("ledoit-wolf covariance", shrunk)
+
+    print("rolling min variance (window 60, rebalance every 21 days)")
+    for label, covariance in [
+        ("sample", "sample"),
+        ("ledoit-wolf", "ledoit_wolf"),
+    ]:
+        result = rolling_allocations(
+            returns, window=60, rebalance_every=21, covariance=covariance
+        )
+        print(
+            f"  {label}: oos vol {result.portfolio_returns.std():.5f}, "
+            f"total turnover {result.turnover.sum():.4f}, "
+            f"mean turnover after build {result.turnover[1:].mean():.4f}"
+        )
 
 
 if __name__ == "__main__":

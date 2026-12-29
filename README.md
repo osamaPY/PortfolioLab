@@ -17,6 +17,10 @@ quant research set.
   contributions.
 - `risk_contributions(weights, cov)`: share of portfolio variance contributed
   by each asset.
+- `rolling_allocations(returns, window, rebalance_every=1, covariance="sample",
+  weights_fn=min_variance_weights)`: applies an allocator on trailing windows
+  and returns out-of-sample daily returns and one-way turnover
+  (`RollingAllocation`).
 
 ## Install
 
@@ -25,7 +29,7 @@ Requires Python 3.10+, NumPy and SciPy.
 Install the tagged release from GitHub:
 
 ```powershell
-pip install "portfoliolab @ git+https://github.com/osamaPY/PortfolioLab.git@v0.1.0"
+pip install "portfoliolab @ git+https://github.com/osamaPY/PortfolioLab.git@v0.2.0"
 ```
 
 For development:
@@ -67,6 +71,9 @@ ledoit-wolf covariance
   risk parity weights: [0.2389 0.191  0.4148 0.1553]
   risk parity vol: 0.00640
   risk contributions: [0.25 0.25 0.25 0.25]
+rolling min variance (window 60, rebalance every 21 days)
+  sample: oos vol 0.00599, total turnover 1.7744, mean turnover after build 0.0860
+  ledoit-wolf: oos vol 0.00618, total turnover 1.5302, mean turnover after build 0.0589
 ```
 
 ## Method notes
@@ -90,6 +97,14 @@ parity uses cyclic coordinate descent, solving one quadratic equation per asset
 per sweep until the weights change by less than `1e-12` (it raises
 `RuntimeError` if 2000 sweeps are not enough).
 
+Rolling allocation sets weights at index `t` from returns `t - window`
+through `t - 1` and applies them from day `t` to the next rebalance, so an
+estimation day is never part of the return it predicts. Turnover is one-way
+per rebalance: the first rebalance builds the portfolio from cash and counts as
+1.0; later rebalances are `0.5 * sum(abs(w_new - w_old))`. Trading costs are not
+charged. In the demo, Ledoit-Wolf lowers mean turnover after the build from
+0.0860 to 0.0589, with slightly higher out-of-sample volatility.
+
 ## Rules
 
 - `returns` must be a finite 2D numeric array with at least 2 observations and
@@ -97,6 +112,10 @@ per sweep until the weights change by less than `1e-12` (it raises
 - `cov` must be square, finite, symmetric and positive definite. Singular
   covariance matrices are rejected.
 - Weights must be finite, non-negative and sum to 1.
+- For `rolling_allocations`, `window` is an integer in
+  `[2, n_observations - 1]`, `rebalance_every >= 1`, `covariance` is `"sample"`,
+  `"ledoit_wolf"` or a callable taking a window of returns, and `weights_fn(cov)`
+  must return valid weights.
 
 ## Tests
 
@@ -105,9 +124,9 @@ pytest
 python examples/demo.py
 ```
 
-77 tests cover the covariance formulas, agreement with scikit-learn, weight
-optimality and KKT conditions, equal risk contributions, scale invariance and
-input validation.
+111 tests cover the covariance formulas, agreement with scikit-learn, weight
+optimality and KKT conditions, equal risk contributions, scale invariance,
+rolling window isolation, turnover accounting and input validation.
 
 ## Limitations
 
@@ -115,5 +134,5 @@ input validation.
   turnover penalties or transaction costs yet.
 - Risk parity weights are always strictly positive, so zero positions are not
   possible.
-- No efficient frontier plotting, rolling out-of-sample tests or stress tests
-  yet.
+- No efficient frontier, covariance heatmaps, stress tests or report yet.
+- Rolling allocation reports turnover but does not charge trading costs.
