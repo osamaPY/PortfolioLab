@@ -82,14 +82,12 @@ def risk_parity_weights(cov):
     raise RuntimeError("risk parity optimization failed to converge")
 
 
-def risk_contributions(weights, cov):
-    """Share of portfolio variance contributed by each asset."""
-    matrix = _validate_covariance(cov)
+def _as_weights(weights, n_assets):
     raw = np.asarray(weights)
     if raw.dtype.kind not in "fiu":
         raise ValueError("weights must be a numeric array")
     w = raw.astype(float, copy=False)
-    if w.ndim != 1 or w.size != matrix.shape[0]:
+    if w.ndim != 1 or w.size != n_assets:
         raise ValueError("weights must be a 1D array with one weight per asset")
     if not np.all(np.isfinite(w)):
         raise ValueError("weights must contain only finite values")
@@ -97,5 +95,12 @@ def risk_contributions(weights, cov):
         raise ValueError("weights must be non-negative")
     if not np.isclose(w.sum(), 1.0, rtol=0.0, atol=1e-8):
         raise ValueError("weights must sum to 1")
+    return w
+
+
+def risk_contributions(weights, cov):
+    """Share of portfolio variance contributed by each asset."""
+    matrix = _validate_covariance(cov)
+    w = _as_weights(weights, matrix.shape[0])
     variance = float(w @ matrix @ w)
     return w * (matrix @ w) / variance
