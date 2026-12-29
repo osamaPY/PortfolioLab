@@ -17,8 +17,10 @@ from pathlib import Path
 import numpy as np
 
 from portfoliolab import (
+    ConstraintReport,
     EfficientFrontier,
     RollingAllocation,
+    check_weights,
     efficient_frontier,
     ledoit_wolf_covariance,
     ledoit_wolf_shrinkage,
@@ -26,6 +28,7 @@ from portfoliolab import (
     risk_parity_weights,
     rolling_allocations,
     sample_covariance,
+    stress_covariance,
 )
 
 DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / "docs" / "index.html"
@@ -38,6 +41,13 @@ COST_BPS = (0, 5, 10, 20)
 LABELS = ("asset 1", "asset 2", "asset 3", "asset 4")
 SAMPLE_COLOR = "#1f6f8b"
 SHRUNK_COLOR = "#d17a22"
+MAX_WEIGHT = 0.6
+ROLLING_TURNOVER_LIMIT = 0.1
+STRESS_SCENARIOS = (
+    ("volatility x2", {"volatility_multipliers": (2.0,) * len(LABELS)}),
+    ("asset 4 volatility x3", {"volatility_multipliers": (1.0, 1.0, 1.0, 3.0)}),
+    ("correlation 0.9", {"correlation": 0.9}),
+)
 
 
 @dataclass(frozen=True)
@@ -56,6 +66,22 @@ class RollingCase:
     name: str
     color: str
     allocation: RollingAllocation
+
+
+@dataclass(frozen=True)
+class StressRow:
+    covariance: str
+    scenario: str
+    volatility: float
+    ratio: float
+    rebalance_turnover: float
+
+
+@dataclass(frozen=True)
+class ConstraintRow:
+    portfolio: str
+    weights: np.ndarray
+    report: ConstraintReport
 
 
 def synthetic_returns():
@@ -114,6 +140,63 @@ def rolling_cases(returns):
             ("Ledoit-Wolf", SHRUNK_COLOR, "ledoit_wolf"),
         )
     ]
+
+
+def stress_cases(cases):
+    rows = []
+    for case in cases:
+        weights = case.min_variance_weights
+        base_vol = float(np.sqrt(weights @ case.covariance @ weights))
+        for name, params in STRESS_SCENARIOS:
+            stressed = stress_covariance(case.covariance, **params)
+            volatility = float(np.sqrt(weights @ stressed @ weights))
+            stressed_weights = min_variance_weights(stressed)
+            rows.append(
+                StressRow(
+                    covariance=case.name,
+                    scenario=name,
+                    volatility=volatility,
+                    ratio=volatility / base_vol,
+                    rebalance_turnover=0.5
+                    * float(np.sum(np.abs(stressed_weights - weights))),
+                )
+            )
+    return rows
+
+
+def constraint_cases(cases):
+    rows = []
+    for case in cases:
+        for label, weights in (
+            ("minimum variance", case.min_variance_weights),
+            ("risk parity", case.risk_parity_weights),
+        ):
+            report = check_weights(weights, max_weight=MAX_WEIGHT)
+            rows.append(ConstraintRow(f"{case.name}, {label}", weights, report))
+    return rows
+
+
+def rolling_turnover_checks(cases, limit=ROLLING_TURNOVER_LIMIT):
+    """Count rebalances after the first build that exceed ``limit`` one-way turnover."""
+    counts = []
+    for case in cases:
+        allocation = case.allocation
+        failures = sum(
+            not check_weights(
+                allocation.weights[i],
+                previous_weights=allocation.weights[i - 1],
+                max_turnover=limit,
+            ).ok
+            for i in range(1, len(allocation.rebalance_indices))
+        )
+        counts.append(
+            (
+                case.name,
+                failures,
+                len(allocation.rebalance_indices) - 1,
+            )
+        )
+    return counts
 
 
 def _net_returns(allocation, cost_bps):
@@ -394,6 +477,50 @@ def _rolling_table(cases):
     )
 
 
+def _stress_table(rows):
+    body = []
+    for row in rows:
+        body.append(
+            "<tr>"
+            f'<th scope="row">{html.escape(row.covariance)}</th>'
+            f"<td>{html.escape(row.scenario)}</td>"
+            f"<td>{_fmt(row.volatility, 5)}</td>"
+            f"<td>{_fmt(row.ratio, 2)}</td>"
+            f"<td>{_fmt(row.rebalance_turnover, 4)}</td>"
+            "</tr>"
+        )
+    return (
+        '<div class="table-wrap"><table>'
+        "<thead><tr><th>covariance</th><th>scenario</th><th>volatility</th>"
+        "<th>x base</th><th>rebalance turnover</th></tr></thead><tbody>"
+        + "".join(body)
+        + "</tbody></table></div>"
+    )
+
+
+def _constraint_table(rows):
+    body = []
+    for row in rows:
+        status = "ok" if row.report.ok else "violation"
+        problems = "; ".join(row.report.violations) or "none"
+        weight_text = ", ".join(_fmt(w) for w in row.weights)
+        body.append(
+            "<tr>"
+            f'<th scope="row">{html.escape(row.portfolio)}</th>'
+            f'<td class="wrap">{weight_text}</td>'
+            f"<td>{status}</td>"
+            f'<td class="wrap">{html.escape(problems)}</td>'
+            "</tr>"
+        )
+    return (
+        '<div class="table-wrap"><table>'
+        "<thead><tr><th>portfolio</th><th>weights</th><th>status</th>"
+        "<th>violations</th></tr></thead><tbody>"
+        + "".join(body)
+        + "</tbody></table></div>"
+    )
+
+
 def _frontier_svg(cases):
     series = [
         (f"{case.name} frontier", case.frontier.volatilities, case.frontier.returns)
@@ -460,7 +587,7 @@ def _rolling_svg(cases):
     return svg, _legend(legend_items)
 
 
-def _findings(sample_cases, rolling, shrinkage):
+def _findings(sample_cases, rolling, shrinkage, stress, constraints, turnover_checks):
     sample_frontier, shrunk_frontier = sample_cases
     sample_min_var = _point_stats(
         sample_frontier.min_variance_weights,
@@ -481,6 +608,20 @@ def _findings(sample_cases, rolling, shrinkage):
         _cumulative_growth(_net_returns(shrunk_roll.allocation, 10))[-1]
         - _cumulative_growth(_net_returns(shrunk_roll.allocation, 0))[-1]
     )
+    stress_by_key = {(row.covariance, row.scenario): row for row in stress}
+    sample_corr = stress_by_key[(sample_frontier.name, "correlation 0.9")]
+    shrunk_corr = stress_by_key[(shrunk_frontier.name, "correlation 0.9")]
+    failed = [row.portfolio for row in constraints if not row.report.ok]
+    cap_text = (
+        "all of them pass"
+        if not failed
+        else f"{len(failed)} of {len(constraints)} portfolios break it "
+        f"({html.escape('; '.join(failed))})"
+    )
+    turnover_text = ", ".join(
+        f"{failed_count} of {total} rebalances for {html.escape(name)}"
+        for name, failed_count, total in turnover_checks
+    )
     return (
         "<ul>"
         f"<li>Ledoit-Wolf shrinkage intensity is {_fmt(shrinkage, 4)}. "
@@ -496,6 +637,15 @@ def _findings(sample_cases, rolling, shrinkage):
         "<li>Charging 10 bps per unit of one-way turnover lowers the cumulative "
         f"return by {_fmt(-sample_cost, 2)} percentage points for sample "
         f"covariance and {_fmt(-shrunk_cost, 2)} for Ledoit-Wolf.</li>"
+        "<li>Setting every pairwise correlation to 0.9 raises the volatility of "
+        f"the minimum-variance portfolio by {_fmt(sample_corr.ratio, 2)}x for "
+        f"sample covariance and {_fmt(shrunk_corr.ratio, 2)}x for Ledoit-Wolf, "
+        "and re-minimizing would need one-way turnover "
+        f"{_fmt(sample_corr.rebalance_turnover, 4)} and "
+        f"{_fmt(shrunk_corr.rebalance_turnover, 4)}.</li>"
+        f"<li>Under a {int(MAX_WEIGHT * 100)}% position cap, {cap_text}. "
+        f"The {_fmt(ROLLING_TURNOVER_LIMIT, 2)} one-way turnover budget after the "
+        f"first build is exceeded at {turnover_text}.</li>"
         "</ul>"
     )
 
@@ -557,6 +707,9 @@ def build_report(path=DEFAULT_OUTPUT):
     )
     cases = frontier_cases(mu, sample, shrunk)
     rolling = rolling_cases(returns)
+    stress = stress_cases(cases)
+    constraints = constraint_cases(cases)
+    turnover_checks = rolling_turnover_checks(rolling)
     frontier_svg, frontier_legend = _frontier_svg(cases)
     rolling_svg, rolling_legend = _rolling_svg(rolling)
 
@@ -620,8 +773,21 @@ rebalance day.</p>
 </section>
 
 <section>
+<h2>Stress tests and constraints</h2>
+<p>Each scenario stresses the covariance matrix, then measures the volatility of
+the current minimum-variance portfolio and the one-way turnover needed to
+re-minimize under the stressed matrix.</p>
+{_stress_table(stress)}
+<p class="caption">Volatility is daily; "x base" is scenario volatility divided
+by unstressed volatility of the same weights.</p>
+<p>Weights are also checked against a {int(MAX_WEIGHT * 100)}% position cap and
+sum-to-one.</p>
+{_constraint_table(constraints)}
+</section>
+
+<section>
 <h2>What the numbers show</h2>
-{_findings(cases, rolling, shrinkage)}
+{_findings(cases, rolling, shrinkage, stress, constraints, turnover_checks)}
 </section>
 
 <section>
@@ -635,6 +801,8 @@ risk-free asset.</li>
 <li>Rolling allocation uses one window ({WINDOW} days) and one rebalance
 schedule ({REBALANCE_EVERY} days). Transaction costs are applied in the report
 only, not by <code>rolling_allocations</code>.</li>
+<li>Stress scenarios are simple shocks to one covariance estimate, not
+historical crisis replays.</li>
 </ul>
 </section>
 
