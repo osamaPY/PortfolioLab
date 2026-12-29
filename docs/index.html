@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PortfolioLab report</title>
+<style>
+:root {
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #111111;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+main { max-width: 860px; margin: 0 auto; padding: 32px 20px 56px; }
+h1 { margin: 0 0 12px; font-size: 26px; line-height: 1.25; }
+h2 { margin: 32px 0 8px; font-size: 19px; }
+p { max-width: 76ch; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #d0d0d0;
+  text-align: right;
+  white-space: nowrap;
+}
+td.wrap { white-space: normal; }
+th:first-child, td:first-child { text-align: left; }
+thead th { font-weight: 600; }
+tbody th { font-weight: 600; }
+.chart { overflow-x: auto; margin: 14px 0 6px; }
+.chart svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.axis-label { fill: #555555; font-size: 11px; font-family: inherit; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
+.swatch.dashed { width: 14px; height: 0; border-top: 2px dashed; }
+.swatch.marker { width: 8px; height: 8px; border-radius: 50%; }
+.swatch.hollow { width: 8px; height: 8px; border-radius: 50%; border: 2px solid; }
+footer { margin-top: 36px; padding-top: 12px; border-top: 1px solid #d0d0d0; font-size: 13px; }
+@media (max-width: 560px) {
+  main { padding-top: 20px; }
+  h1 { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>PortfolioLab report</h1>
+<p>This page runs the package on 250 seeded synthetic daily returns for four
+assets (one common factor plus independent shocks). It compares sample and
+Ledoit-Wolf covariance for the long-only efficient frontier and for a rolling
+minimum-variance allocation. All numbers are from this synthetic sample.</p>
+
+<section>
+<h2>Covariance estimates</h2>
+<p>Daily volatility of each asset under the two estimators.</p>
+<div class="table-wrap"><table><thead><tr><th>asset</th><th>sample vol</th><th>Ledoit-Wolf vol</th></tr></thead><tbody><tr><th scope="row">asset 1</th><td>0.01262</td><td>0.01273</td></tr><tr><th scope="row">asset 2</th><td>0.01594</td><td>0.01585</td></tr><tr><th scope="row">asset 3</th><td>0.00776</td><td>0.00830</td></tr><tr><th scope="row">asset 4</th><td>0.02015</td><td>0.01985</td></tr></tbody></table></div><p>Ledoit-Wolf shrinkage intensity: 0.0558.</p>
+<h3>Sample covariance</h3>
+<div class="table-wrap"><table><thead><tr><th></th><th>asset 1</th><th>asset 2</th><th>asset 3</th><th>asset 4</th></tr></thead><tbody><tr><th scope="row">asset 1</th><td style="background: rgb(196,196,196)">0.000159</td><td style="background: rgb(237,237,237)">0.000050</td><td style="background: rgb(247,247,247)">-0.000021</td><td style="background: rgb(246,246,246)">0.000023</td></tr><tr><th scope="row">asset 2</th><td style="background: rgb(237,237,237)">0.000050</td><td style="background: rgb(161,161,161)">0.000254</td><td style="background: rgb(253,253,253)">-0.000004</td><td style="background: rgb(245,245,245)">-0.000027</td></tr><tr><th scope="row">asset 3</th><td style="background: rgb(247,247,247)">-0.000021</td><td style="background: rgb(253,253,253)">-0.000004</td><td style="background: rgb(233,233,233)">0.000060</td><td style="background: rgb(251,251,251)">0.000011</td></tr><tr><th scope="row">asset 4</th><td style="background: rgb(246,246,246)">0.000023</td><td style="background: rgb(245,245,245)">-0.000027</td><td style="background: rgb(251,251,251)">0.000011</td><td style="background: rgb(105,105,105)">0.000406</td></tr></tbody></table></div>
+<h3>Ledoit-Wolf covariance</h3>
+<div class="table-wrap"><table><thead><tr><th></th><th>asset 1</th><th>asset 2</th><th>asset 3</th><th>asset 4</th></tr></thead><tbody><tr><th scope="row">asset 1</th><td style="background: rgb(195,195,195)">0.000162</td><td style="background: rgb(238,238,238)">0.000047</td><td style="background: rgb(248,248,248)">-0.000020</td><td style="background: rgb(247,247,247)">0.000022</td></tr><tr><th scope="row">asset 2</th><td style="background: rgb(238,238,238)">0.000047</td><td style="background: rgb(162,162,162)">0.000251</td><td style="background: rgb(253,253,253)">-0.000004</td><td style="background: rgb(246,246,246)">-0.000025</td></tr><tr><th scope="row">asset 3</th><td style="background: rgb(248,248,248)">-0.000020</td><td style="background: rgb(253,253,253)">-0.000004</td><td style="background: rgb(230,230,230)">0.000069</td><td style="background: rgb(251,251,251)">0.000010</td></tr><tr><th scope="row">asset 4</th><td style="background: rgb(247,247,247)">0.000022</td><td style="background: rgb(246,246,246)">-0.000025</td><td style="background: rgb(251,251,251)">0.000010</td><td style="background: rgb(109,109,109)">0.000394</td></tr></tbody></table></div>
+<p class="caption">Covariance values are daily variances and covariances.
+Cell shading scales with absolute value across both matrices.</p>
+</section>
+
+<section>
+<h2>Efficient frontier</h2>
+<p>The frontier minimizes variance for each target expected return, using the
+sample mean returns as expected returns and long-only fully invested weights.
+It runs from the minimum-variance portfolio to the single best-return
+asset.</p>
+<div class="table-wrap"><table><thead><tr><th>covariance</th><th>portfolio</th><th>weights</th><th>mean return</th><th>volatility</th></tr></thead><tbody><tr><th scope="row">sample covariance</th><td>minimum variance</td><td class="wrap">0.2428, 0.0938, 0.6092, 0.0542</td><td>-0.00019</td><td>0.00564</td></tr><tr><th scope="row">sample covariance</th><td>risk parity</td><td class="wrap">0.2350, 0.1831, 0.4347, 0.1472</td><td>-0.00087</td><td>0.00619</td></tr><tr><th scope="row">Ledoit-Wolf covariance</th><td>minimum variance</td><td class="wrap">0.2461, 0.1101, 0.5764, 0.0674</td><td>-0.00031</td><td>0.00592</td></tr><tr><th scope="row">Ledoit-Wolf covariance</th><td>risk parity</td><td class="wrap">0.2389, 0.1910, 0.4148, 0.1553</td><td>-0.00094</td><td>0.00640</td></tr></tbody></table></div>
+<div class="chart">
+<svg viewBox="0 0 640 360" role="img" aria-label="long-only mean-variance efficient frontier">
+<line x1="68" y1="312.0" x2="622" y2="312.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="316.0" text-anchor="end" class="axis-label">-0.0011</text>
+<line x1="68" y1="238.0" x2="622" y2="238.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="242.0" text-anchor="end" class="axis-label">-0.000553</text>
+<line x1="68" y1="164.0" x2="622" y2="164.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="168.0" text-anchor="end" class="axis-label">-2.55e-05</text>
+<line x1="68" y1="90.0" x2="622" y2="90.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="94.0" text-anchor="end" class="axis-label">0.000502</text>
+<line x1="68" y1="16.0" x2="622" y2="16.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="20.0" text-anchor="end" class="axis-label">0.001</text>
+<line x1="68.0" y1="16" x2="68.0" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="68.0" y="330.0" text-anchor="middle" class="axis-label">0.0054</text>
+<line x1="206.5" y1="16" x2="206.5" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="206.5" y="330.0" text-anchor="middle" class="axis-label">0.0062</text>
+<line x1="345.0" y1="16" x2="345.0" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="345.0" y="330.0" text-anchor="middle" class="axis-label">0.007</text>
+<line x1="483.5" y1="16" x2="483.5" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="483.5" y="330.0" text-anchor="middle" class="axis-label">0.0077</text>
+<line x1="622.0" y1="16" x2="622.0" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="622.0" y="330.0" text-anchor="middle" class="axis-label">0.0085</text>
+<line x1="68" y1="312" x2="622" y2="312" stroke="#555555" stroke-width="1"/>
+<line x1="68" y1="16" x2="68" y2="312" stroke="#555555" stroke-width="1"/>
+<text x="345.0" y="350" text-anchor="middle" class="axis-label">daily volatility</text>
+<text x="16" y="164.0" text-anchor="middle" transform="rotate(-90 16 164.0)" class="axis-label">mean daily return</text>
+<path d="M106.2,186.9 L107.4,176.1 L111.1,165.4 L117.1,154.6 L125.5,143.9 L136.3,133.1 L149.2,122.4 L164.3,111.6 L183.9,100.9 L213.5,90.2 L252.8,79.4 L300.9,68.7 L356.6,57.9 L419.1,47.2 L487.4,36.4" fill="none" stroke="#1f6f8b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M157.4,203.8 L158.9,191.8 L163.3,179.8 L170.7,167.9 L180.9,155.9 L193.8,144.0 L209.5,132.0 L227.7,120.1 L248.8,108.1 L279.1,96.2 L321.2,84.2 L373.9,72.3 L436.1,60.3 L506.4,48.4 L583.8,36.4" fill="none" stroke="#d17a22" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="106.2" cy="186.9" r="4" fill="#1f6f8b" stroke="#1f6f8b" stroke-width="2"/>
+<circle cx="205.7" cy="281.9" r="4" fill="#ffffff" stroke="#1f6f8b" stroke-width="2"/>
+<circle cx="157.4" cy="203.8" r="4" fill="#d17a22" stroke="#d17a22" stroke-width="2"/>
+<circle cx="242.2" cy="291.6" r="4" fill="#ffffff" stroke="#d17a22" stroke-width="2"/>
+</svg>
+</div>
+<ul class="legend"><li><span class="swatch" style="background:#1f6f8b"></span>sample covariance</li><li><span class="swatch" style="background:#d17a22"></span>Ledoit-Wolf covariance</li><li><span class="swatch marker" style="background:#555555"></span>minimum variance</li><li><span class="swatch hollow" style="border-color:#555555"></span>risk parity</li></ul>
+<p class="caption">Filled markers are minimum-variance portfolios; hollow
+markers are risk parity portfolios. The two curves end at the same corner
+portfolio (all weight in asset 3).</p>
+</section>
+
+<section>
+<h2>Rolling allocation and turnover</h2>
+<p>Weights are re-estimated every 21 days from the previous
+60 days and held until the next rebalance. Costs are charged only in
+this report as <code>cost_bps / 10000</code> times one-way turnover on each
+rebalance day.</p>
+<div class="table-wrap"><table><thead><tr><th>covariance</th><th>0 bps</th><th>5 bps</th><th>10 bps</th><th>20 bps</th><th>oos vol</th><th>total turnover</th><th>mean turnover after build</th></tr></thead><tbody><tr><th scope="row">sample</th><td>-6.45%</td><td>-6.54%</td><td>-6.62%</td><td>-6.79%</td><td>0.00599</td><td>1.7744</td><td>0.0860</td></tr><tr><th scope="row">Ledoit-Wolf</th><td>-11.53%</td><td>-11.60%</td><td>-11.67%</td><td>-11.80%</td><td>0.00618</td><td>1.5302</td><td>0.0589</td></tr></tbody></table></div>
+<div class="chart">
+<svg viewBox="0 0 640 360" role="img" aria-label="cumulative out-of-sample return with and without costs">
+<line x1="68" y1="312.0" x2="622" y2="312.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="316.0" text-anchor="end" class="axis-label">-13.79</text>
+<line x1="68" y1="238.0" x2="622" y2="238.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="242.0" text-anchor="end" class="axis-label">-10.27</text>
+<line x1="68" y1="164.0" x2="622" y2="164.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="168.0" text-anchor="end" class="axis-label">-6.75</text>
+<line x1="68" y1="90.0" x2="622" y2="90.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="94.0" text-anchor="end" class="axis-label">-3.23</text>
+<line x1="68" y1="16.0" x2="622" y2="16.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="60" y="20.0" text-anchor="end" class="axis-label">0.2858</text>
+<line x1="68.0" y1="16" x2="68.0" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="68.0" y="330.0" text-anchor="middle" class="axis-label">-14.12</text>
+<line x1="206.5" y1="16" x2="206.5" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="206.5" y="330.0" text-anchor="middle" class="axis-label">40.69</text>
+<line x1="345.0" y1="16" x2="345.0" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="345.0" y="330.0" text-anchor="middle" class="axis-label">95.5</text>
+<line x1="483.5" y1="16" x2="483.5" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="483.5" y="330.0" text-anchor="middle" class="axis-label">150</text>
+<line x1="622.0" y1="16" x2="622.0" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<text x="622.0" y="330.0" text-anchor="middle" class="axis-label">205</text>
+<line x1="68" y1="312" x2="622" y2="312" stroke="#555555" stroke-width="1"/>
+<line x1="68" y1="16" x2="68" y2="312" stroke="#555555" stroke-width="1"/>
+<text x="345.0" y="350" text-anchor="middle" class="axis-label">out-of-sample day</text>
+<text x="16" y="164.0" text-anchor="middle" transform="rotate(-90 16 164.0)" class="axis-label">cumulative return (%)</text>
+<path d="M106.2,37.7 L108.7,47.4 L111.3,57.6 L113.8,51.4 L116.3,69.4 L118.8,81.1 L121.4,56.4 L123.9,65.7 L126.4,69.1 L128.9,81.6 L131.5,81.6 L134.0,105.7 L136.5,116.6 L139.1,126.8 L141.6,131.7 L144.1,131.6 L146.6,133.3 L149.2,138.1 L151.7,138.6 L154.2,117.7 L156.7,131.6 L159.3,150.4 L161.8,136.1 L164.3,139.1 L166.9,136.1 L169.4,133.1 L171.9,125.6 L174.4,141.0 L177.0,157.4 L179.5,184.6 L182.0,186.3 L184.5,189.4 L187.1,170.6 L189.6,171.7 L192.1,165.0 L194.6,153.6 L197.2,157.0 L199.7,164.5 L202.2,160.4 L204.8,153.1 L207.3,159.5 L209.8,162.6 L212.3,157.2 L214.9,122.7 L217.4,109.3 L219.9,114.2 L222.4,121.2 L225.0,116.5 L227.5,124.8 L230.0,129.1 L232.6,148.0 L235.1,135.9 L237.6,134.6 L240.1,124.8 L242.7,104.4 L245.2,113.4 L247.7,125.0 L250.2,137.6 L252.8,136.0 L255.3,148.6 L257.8,163.7 L260.3,163.6 L262.9,173.3 L265.4,165.6 L267.9,165.7 L270.5,168.3 L273.0,186.7 L275.5,173.9 L278.0,174.6 L280.6,156.0 L283.1,143.5 L285.6,138.3 L288.1,122.4 L290.7,141.3 L293.2,147.8 L295.7,146.6 L298.3,163.8 L300.8,161.2 L303.3,152.7 L305.8,142.8 L308.4,151.8 L310.9,160.7 L313.4,172.5 L315.9,168.5 L318.5,146.1 L321.0,147.8 L323.5,159.2 L326.0,180.2 L328.6,195.5 L331.1,193.0 L333.6,205.1 L336.2,187.9 L338.7,181.2 L341.2,177.9 L343.7,190.4 L346.3,177.6 L348.8,165.2 L351.3,157.2 L353.8,152.4 L356.4,158.3 L358.9,161.5 L361.4,162.2 L364.0,143.4 L366.5,128.7 L369.0,136.9 L371.5,133.9 L374.1,134.1 L376.6,132.2 L379.1,122.5 L381.6,118.1 L384.2,124.3 L386.7,129.5 L389.2,121.3 L391.7,125.2 L394.3,131.7 L396.8,130.3 L399.3,98.4 L401.9,76.2 L404.4,81.3 L406.9,72.1 L409.4,90.7 L412.0,98.3 L414.5,109.0 L417.0,99.1 L419.5,93.8 L422.1,91.9 L424.6,85.7 L427.1,81.8 L429.7,60.8 L432.2,64.2 L434.7,77.5 L437.2,87.8 L439.8,91.7 L442.3,126.3 L444.8,123.5 L447.3,120.0 L449.9,111.2 L452.4,100.4 L454.9,105.4 L457.4,113.5 L460.0,97.7 L462.5,95.4 L465.0,85.7 L467.6,110.4 L470.1,93.9 L472.6,79.2 L475.1,98.7 L477.7,117.2 L480.2,112.8 L482.7,119.7 L485.2,127.5 L487.8,123.8 L490.3,117.8 L492.8,122.0 L495.4,117.9 L497.9,126.3 L500.4,119.8 L502.9,119.1 L505.5,109.7 L508.0,126.5 L510.5,135.7 L513.0,149.7 L515.6,162.1 L518.1,146.7 L520.6,135.9 L523.1,142.5 L525.7,124.5 L528.2,122.6 L530.7,146.8 L533.3,156.7 L535.8,161.5 L538.3,158.1 L540.8,163.2 L543.4,165.7 L545.9,171.6 L548.4,172.7 L550.9,149.3 L553.5,162.3 L556.0,184.8 L558.5,174.1 L561.1,173.6 L563.6,167.4 L566.1,186.3 L568.6,181.1 L571.2,188.0 L573.7,167.1 L576.2,176.0 L578.7,169.2 L581.3,162.9 L583.8,157.7" fill="none" stroke="#1f6f8b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M106.2,39.8 L108.7,49.5 L111.3,59.7 L113.8,53.5 L116.3,71.4 L118.8,83.1 L121.4,58.5 L123.9,67.7 L126.4,71.2 L128.9,83.6 L131.5,83.6 L134.0,107.8 L136.5,118.6 L139.1,128.8 L141.6,133.7 L144.1,133.6 L146.6,135.3 L149.2,140.1 L151.7,140.6 L154.2,119.7 L156.7,133.6 L159.3,152.6 L161.8,138.2 L164.3,141.3 L166.9,138.3 L169.4,135.2 L171.9,127.7 L174.4,143.1 L177.0,159.5 L179.5,186.7 L182.0,188.4 L184.5,191.5 L187.1,172.7 L189.6,173.9 L192.1,167.1 L194.6,155.7 L197.2,159.1 L199.7,166.7 L202.2,162.5 L204.8,155.2 L207.3,161.6 L209.8,164.7 L212.3,159.4 L214.9,125.0 L217.4,111.6 L219.9,116.5 L222.4,123.5 L225.0,118.8 L227.5,127.1 L230.0,131.3 L232.6,150.3 L235.1,138.1 L237.6,136.9 L240.1,127.0 L242.7,106.6 L245.2,115.7 L247.7,127.2 L250.2,139.9 L252.8,138.2 L255.3,150.8 L257.8,166.0 L260.3,165.9 L262.9,175.6 L265.4,168.2 L267.9,168.2 L270.5,170.8 L273.0,189.2 L275.5,176.4 L278.0,177.1 L280.6,158.5 L283.1,146.0 L285.6,140.9 L288.1,124.9 L290.7,143.9 L293.2,150.4 L295.7,149.2 L298.3,166.4 L300.8,163.8 L303.3,155.3 L305.8,145.3 L308.4,154.3 L310.9,163.2 L313.4,175.0 L315.9,171.0 L318.5,148.8 L321.0,150.5 L323.5,161.9 L326.0,182.9 L328.6,198.1 L331.1,195.7 L333.6,207.7 L336.2,190.5 L338.7,183.9 L341.2,180.6 L343.7,193.1 L346.3,180.3 L348.8,167.9 L351.3,159.9 L353.8,155.0 L356.4,161.0 L358.9,164.2 L361.4,164.9 L364.0,146.1 L366.5,131.4 L369.0,139.6 L371.5,136.7 L374.1,137.0 L376.6,135.0 L379.1,125.4 L381.6,121.0 L384.2,127.2 L386.7,132.3 L389.2,124.2 L391.7,128.0 L394.3,134.5 L396.8,133.1 L399.3,101.3 L401.9,79.1 L404.4,84.2 L406.9,75.1 L409.4,93.6 L412.0,101.2 L414.5,111.9 L417.0,102.0 L419.5,96.7 L422.1,94.8 L424.6,88.8 L427.1,84.9 L429.7,64.0 L432.2,67.4 L434.7,80.7 L437.2,90.9 L439.8,94.9 L442.3,129.4 L444.8,126.6 L447.3,123.1 L449.9,114.3 L452.4,103.5 L454.9,108.6 L457.4,116.6 L460.0,100.9 L462.5,98.6 L465.0,88.8 L467.6,113.6 L470.1,97.0 L472.6,82.3 L475.1,101.8 L477.7,120.6 L480.2,116.2 L482.7,123.1 L485.2,130.8 L487.8,127.1 L490.3,121.1 L492.8,125.3 L495.4,121.3 L497.9,129.6 L500.4,123.1 L502.9,122.5 L505.5,113.1 L508.0,129.8 L510.5,139.0 L513.0,153.0 L515.6,165.4 L518.1,150.0 L520.6,139.2 L523.1,145.8 L525.7,127.8 L528.2,125.9 L530.7,150.2 L533.3,160.1 L535.8,165.0 L538.3,161.5 L540.8,166.6 L543.4,169.1 L545.9,175.0 L548.4,176.1 L550.9,152.7 L553.5,165.8 L556.0,188.2 L558.5,177.5 L561.1,177.0 L563.6,170.8 L566.1,189.7 L568.6,184.5 L571.2,191.4 L573.7,170.5 L576.2,179.4 L578.7,172.6 L581.3,166.4 L583.8,161.2" fill="none" stroke="#1f6f8b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
+<path d="M106.2,36.4 L108.7,50.0 L111.3,61.7 L113.8,57.8 L116.3,77.8 L118.8,88.5 L121.4,64.4 L123.9,72.7 L126.4,79.4 L128.9,92.9 L131.5,92.9 L134.0,119.0 L136.5,131.9 L139.1,143.2 L141.6,148.4 L144.1,147.6 L146.6,150.9 L149.2,155.2 L151.7,157.2 L154.2,134.6 L156.7,151.5 L159.3,171.4 L161.8,153.6 L164.3,157.8 L166.9,155.7 L169.4,154.1 L171.9,146.0 L174.4,159.0 L177.0,169.5 L179.5,192.8 L182.0,192.2 L184.5,196.6 L187.1,177.2 L189.6,173.7 L192.1,163.0 L194.6,145.3 L197.2,150.4 L199.7,156.5 L202.2,159.9 L204.8,159.9 L207.3,165.5 L209.8,172.1 L212.3,170.0 L214.9,130.4 L217.4,121.4 L219.9,130.0 L222.4,142.6 L225.0,138.5 L227.5,149.7 L230.0,153.1 L232.6,168.1 L235.1,152.8 L237.6,149.7 L240.1,141.0 L242.7,116.8 L245.2,126.0 L247.7,133.3 L250.2,147.8 L252.8,141.4 L255.3,151.0 L257.8,171.1 L260.3,175.5 L262.9,185.6 L265.4,177.5 L267.9,171.1 L270.5,172.3 L273.0,192.6 L275.5,177.1 L278.0,179.2 L280.6,165.5 L283.1,166.3 L285.6,160.3 L288.1,151.4 L290.7,176.3 L293.2,181.2 L295.7,179.6 L298.3,193.9 L300.8,198.0 L303.3,191.2 L305.8,181.7 L308.4,187.4 L310.9,197.4 L313.4,211.4 L315.9,214.0 L318.5,200.6 L321.0,212.0 L323.5,222.0 L326.0,245.3 L328.6,256.4 L331.1,255.8 L333.6,270.0 L336.2,258.1 L338.7,245.2 L341.2,242.1 L343.7,253.0 L346.3,242.8 L348.8,230.6 L351.3,217.8 L353.8,209.1 L356.4,214.0 L358.9,218.2 L361.4,224.0 L364.0,200.8 L366.5,191.2 L369.0,188.9 L371.5,186.2 L374.1,186.5 L376.6,187.3 L379.1,180.7 L381.6,181.7 L384.2,185.2 L386.7,189.2 L389.2,181.9 L391.7,186.3 L394.3,195.3 L396.8,192.0 L399.3,164.2 L401.9,143.5 L404.4,149.1 L406.9,139.8 L409.4,151.1 L412.0,158.9 L414.5,171.9 L417.0,164.0 L419.5,157.6 L422.1,156.3 L424.6,151.3 L427.1,147.5 L429.7,123.8 L432.2,127.1 L434.7,142.9 L437.2,155.0 L439.8,159.9 L442.3,193.6 L444.8,192.9 L447.3,188.2 L449.9,179.4 L452.4,169.0 L454.9,174.4 L457.4,182.5 L460.0,168.6 L462.5,168.0 L465.0,158.8 L467.6,184.9 L470.1,166.1 L472.6,150.9 L475.1,173.3 L477.7,195.0 L480.2,190.1 L482.7,201.4 L485.2,207.9 L487.8,199.2 L490.3,194.7 L492.8,201.5 L495.4,199.5 L497.9,210.1 L500.4,202.9 L502.9,202.2 L505.5,197.4 L508.0,215.4 L510.5,224.4 L513.0,240.9 L515.6,253.7 L518.1,237.2 L520.6,226.2 L523.1,234.6 L525.7,222.9 L528.2,221.8 L530.7,246.4 L533.3,255.8 L535.8,258.4 L538.3,265.0 L540.8,269.3 L543.4,273.2 L545.9,275.1 L548.4,275.0 L550.9,251.4 L553.5,260.0 L556.0,280.3 L558.5,273.3 L561.1,276.1 L563.6,267.5 L566.1,284.6 L568.6,281.4 L571.2,288.8 L573.7,265.4 L576.2,269.5 L578.7,269.6 L581.3,264.2 L583.8,264.4" fill="none" stroke="#d17a22" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M106.2,38.5 L108.7,52.1 L111.3,63.7 L113.8,59.9 L116.3,79.9 L118.8,90.6 L121.4,66.5 L123.9,74.7 L126.4,81.4 L128.9,95.0 L131.5,95.0 L134.0,121.1 L136.5,133.9 L139.1,145.2 L141.6,150.4 L144.1,149.6 L146.6,152.9 L149.2,157.2 L151.7,159.2 L154.2,136.6 L156.7,153.5 L159.3,173.4 L161.8,155.6 L164.3,159.9 L166.9,157.8 L169.4,156.2 L171.9,148.1 L174.4,161.1 L177.0,171.5 L179.5,194.8 L182.0,194.2 L184.5,198.6 L187.1,179.2 L189.6,175.7 L192.1,165.0 L194.6,147.3 L197.2,152.4 L199.7,158.5 L202.2,162.0 L204.8,162.0 L207.3,167.6 L209.8,174.1 L212.3,172.1 L214.9,132.5 L217.4,123.6 L219.9,132.2 L222.4,144.7 L225.0,140.6 L227.5,151.8 L230.0,155.2 L232.6,170.3 L235.1,154.9 L237.6,151.8 L240.1,143.1 L242.7,118.9 L245.2,128.2 L247.7,135.5 L250.2,149.9 L252.8,143.5 L255.3,153.1 L257.8,173.2 L260.3,177.6 L262.9,187.7 L265.4,179.7 L267.9,173.4 L270.5,174.6 L273.0,194.9 L275.5,179.4 L278.0,181.5 L280.6,167.8 L283.1,168.5 L285.6,162.6 L288.1,153.7 L290.7,178.6 L293.2,183.5 L295.7,181.9 L298.3,196.2 L300.8,200.3 L303.3,193.4 L305.8,184.0 L308.4,189.7 L310.9,199.6 L313.4,213.7 L315.9,216.3 L318.5,203.0 L321.0,214.4 L323.5,224.4 L326.0,247.6 L328.6,258.7 L331.1,258.1 L333.6,272.3 L336.2,260.4 L338.7,247.6 L341.2,244.4 L343.7,255.3 L346.3,245.2 L348.8,232.9 L351.3,220.2 L353.8,211.5 L356.4,216.4 L358.9,220.6 L361.4,226.4 L364.0,203.2 L366.5,193.6 L369.0,191.4 L371.5,188.7 L374.1,189.0 L376.6,189.8 L379.1,183.2 L381.6,184.3 L384.2,187.7 L386.7,191.7 L389.2,184.4 L391.7,188.8 L394.3,197.7 L396.8,194.5 L399.3,166.7 L401.9,146.1 L404.4,151.6 L406.9,142.4 L409.4,153.6 L412.0,161.5 L414.5,174.5 L417.0,166.5 L419.5,160.2 L422.1,158.9 L424.6,154.0 L427.1,150.2 L429.7,126.5 L432.2,129.8 L434.7,145.6 L437.2,157.7 L439.8,162.5 L442.3,196.2 L444.8,195.5 L447.3,190.8 L449.9,182.0 L452.4,171.6 L454.9,177.0 L457.4,185.1 L460.0,171.3 L462.5,170.7 L465.0,161.5 L467.6,187.5 L470.1,168.8 L472.6,153.5 L475.1,176.0 L477.7,197.8 L480.2,192.9 L482.7,204.2 L485.2,210.7 L487.8,202.1 L490.3,197.5 L492.8,204.3 L495.4,202.3 L497.9,212.9 L500.4,205.7 L502.9,205.0 L505.5,200.2 L508.0,218.2 L510.5,227.2 L513.0,243.7 L515.6,256.4 L518.1,239.9 L520.6,229.0 L523.1,237.3 L525.7,225.6 L528.2,224.5 L530.7,249.3 L533.3,258.6 L535.8,261.3 L538.3,267.8 L540.8,272.1 L543.4,276.0 L545.9,277.9 L548.4,277.8 L550.9,254.2 L553.5,262.9 L556.0,283.1 L558.5,276.1 L561.1,278.9 L563.6,270.3 L566.1,287.4 L568.6,284.2 L571.2,291.6 L573.7,268.2 L576.2,272.3 L578.7,272.4 L581.3,267.1 L583.8,267.3" fill="none" stroke="#d17a22" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
+</svg>
+</div>
+<ul class="legend"><li><span class="swatch" style="background:#1f6f8b"></span>sample, 0 bps</li><li><span class="swatch dashed" style="border-color:#1f6f8b"></span>sample, 10 bps</li><li><span class="swatch" style="background:#d17a22"></span>Ledoit-Wolf, 0 bps</li><li><span class="swatch dashed" style="border-color:#d17a22"></span>Ledoit-Wolf, 10 bps</li></ul>
+<p class="caption">Cumulative out-of-sample return with 0 bps (solid) and
+10 bps (dashed) trading cost.</p>
+</section>
+
+<section>
+<h2>What the numbers show</h2>
+<ul><li>Ledoit-Wolf shrinkage intensity is 0.0558. Minimum-variance volatility is 0.00564 with the sample covariance and 0.00592 with Ledoit-Wolf.</li><li>Rolling minimum variance total turnover is 1.7744 for sample covariance and 1.5302 for Ledoit-Wolf. Mean turnover after the first build is 0.0860 and 0.0589.</li><li>Charging 10 bps per unit of one-way turnover lowers the cumulative return by 0.17 percentage points for sample covariance and 0.14 for Ledoit-Wolf.</li></ul>
+</section>
+
+<section>
+<h2>Limitations</h2>
+<ul>
+<li>One seeded synthetic four-asset sample of 250 days; this is a check
+of the code, not evidence about real markets.</li>
+<li>The frontier uses historical mean returns as expected returns, which are
+noisy. Portfolios are long-only and fully invested with no upper bounds or
+risk-free asset.</li>
+<li>Rolling allocation uses one window (60 days) and one rebalance
+schedule (21 days). Transaction costs are applied in the report
+only, not by <code>rolling_allocations</code>.</li>
+</ul>
+</section>
+
+<footer>
+Generated by <code>reports/build_report.py</code> from seed 7; no external
+assets.
+</footer>
+</main>
+</body>
+</html>

@@ -1,5 +1,7 @@
 """Long-only portfolio allocators."""
 
+from dataclasses import dataclass
+
 import numpy as np
 from scipy.optimize import minimize
 
@@ -104,3 +106,95 @@ def risk_contributions(weights, cov):
     w = _as_weights(weights, matrix.shape[0])
     variance = float(w @ matrix @ w)
     return w * (matrix @ w) / variance
+
+
+@dataclass(frozen=True)
+class EfficientFrontier:
+    """Long-only mean-variance frontier points."""
+
+    returns: np.ndarray
+    volatilities: np.ndarray
+    weights: np.ndarray
+
+
+def _as_expected_returns(expected_returns, n_assets):
+    raw = np.asarray(expected_returns)
+    if raw.dtype.kind not in "fiu":
+        raise ValueError("expected_returns must be a numeric array")
+    mu = raw.astype(float, copy=False)
+    if mu.ndim != 1 or mu.size != n_assets:
+        raise ValueError(
+            "expected_returns must be a 1D array with one value per asset"
+        )
+    if not np.all(np.isfinite(mu)):
+        raise ValueError("expected_returns must contain only finite values")
+    return mu
+
+
+def efficient_frontier(expected_returns, cov, n_points=20):
+    """Long-only mean-variance frontier for expected returns and covariance.
+
+    Portfolio returns run from the minimum-variance portfolio to the highest
+    expected-return asset. Each point minimizes variance for a target return.
+    If every expected return is equal, the frontier is a single point.
+    """
+    matrix = _validate_covariance(cov)
+    n = matrix.shape[0]
+    mu = _as_expected_returns(expected_returns, n)
+    if isinstance(n_points, bool) or not isinstance(n_points, (int, np.integer)):
+        raise ValueError("n_points must be an integer")
+    if n_points < 2:
+        raise ValueError("n_points must be at least 2")
+    n_points = int(n_points)
+
+    least_variance = min_variance_weights(matrix)
+    min_return = float(least_variance @ mu)
+    max_return = float(np.max(mu))
+    if max_return - min_return <= 0.0:
+        weights = least_variance[None, :]
+        returns = weights @ mu
+        volatilities = np.sqrt(np.einsum("ij,jk,ik->i", weights, matrix, weights))
+        return EfficientFrontier(returns, volatilities, weights)
+
+    scale = np.sqrt(np.diag(matrix))
+    corr = matrix / scale[:, None] / scale[None, :]
+    best_asset = int(np.argmax(mu))
+    targets = np.linspace(min_return, max_return, n_points)
+    weights = np.empty((n_points, n))
+    for i, target in enumerate(targets):
+        if i == 0:
+            weights[i] = least_variance
+            continue
+        blend = (target - min_return) / (max_return - min_return)
+        start = (1.0 - blend) * least_variance
+        start[best_asset] += blend
+        result = minimize(
+            lambda v: float(v @ corr @ v),
+            start * scale,
+            jac=lambda v: 2.0 * (corr @ v),
+            method="SLSQP",
+            bounds=[(0.0, float(s)) for s in scale],
+            constraints=[
+                {
+                    "type": "eq",
+                    "fun": lambda v: float(np.sum(v / scale) - 1.0),
+                    "jac": lambda v: 1.0 / scale,
+                },
+                {
+                    "type": "eq",
+                    "fun": lambda v, target=target: float((v / scale) @ mu - target),
+                    "jac": lambda v: mu / scale,
+                },
+            ],
+            options={"ftol": 1e-14, "maxiter": 1000},
+        )
+        if not result.success:
+            raise RuntimeError(
+                f"efficient frontier optimization failed: {result.message}"
+            )
+        w = np.clip(result.x / scale, 0.0, None)
+        weights[i] = w / w.sum()
+
+    returns = weights @ mu
+    volatilities = np.sqrt(np.einsum("ij,jk,ik->i", weights, matrix, weights))
+    return EfficientFrontier(returns, volatilities, weights)

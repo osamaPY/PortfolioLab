@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "portfoliolab"
-version = "0.2.0"
+version = "0.3.0"
 description = "Covariance estimators and long-only portfolio allocators in NumPy and SciPy"
 readme = "README.md"
 requires-python = ">=3.10"

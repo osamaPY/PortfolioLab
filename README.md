@@ -1,5 +1,7 @@
 # PortfolioLab
 
+Live report: <https://osamapy.github.io/PortfolioLab/>
+
 Small Python library for covariance estimation and long-only portfolio
 allocation. It uses NumPy and SciPy and is meant as the allocation piece of a
 quant research set.
@@ -21,6 +23,10 @@ quant research set.
   weights_fn=min_variance_weights)`: applies an allocator on trailing windows
   and returns out-of-sample daily returns and one-way turnover
   (`RollingAllocation`).
+- `efficient_frontier(expected_returns, cov, n_points=20)`: long-only
+  mean-variance frontier from the minimum-variance portfolio to the
+  highest-expected-return asset, returning returns, volatilities and weights
+  (`EfficientFrontier`).
 
 ## Install
 
@@ -29,7 +35,7 @@ Requires Python 3.10+, NumPy and SciPy.
 Install the tagged release from GitHub:
 
 ```powershell
-pip install "portfoliolab @ git+https://github.com/osamaPY/PortfolioLab.git@v0.2.0"
+pip install "portfoliolab @ git+https://github.com/osamaPY/PortfolioLab.git@v0.3.0"
 ```
 
 For development:
@@ -52,6 +58,12 @@ print(w)                        # [0.125 0.875]
 print(risk_parity_weights(cov)) # [0.33333333 0.66666667]
 print(risk_contributions(w, cov))
 ```
+
+`efficient_frontier(expected_returns, cov)` takes one expected return per
+asset (for example trailing sample means) and returns the long-only frontier
+points `returns`, `volatilities` and `weights`. The first point is the
+minimum-variance portfolio and the last puts all weight on the highest
+expected-return asset.
 
 `examples/demo.py` compares sample and Ledoit-Wolf covariance on 250 seeded
 synthetic daily returns for four assets. Output:
@@ -97,6 +109,10 @@ parity uses cyclic coordinate descent, solving one quadratic equation per asset
 per sweep until the weights change by less than `1e-12` (it raises
 `RuntimeError` if 2000 sweeps are not enough).
 
+`efficient_frontier` reuses the scaled SLSQP formulation with an extra linear
+expected-return equality constraint for each target return. If every expected
+return is equal, the frontier is the single minimum-variance point.
+
 Rolling allocation sets weights at index `t` from returns `t - window`
 through `t - 1` and applies them from day `t` to the next rebalance, so an
 estimation day is never part of the return it predicts. Turnover is one-way
@@ -104,6 +120,20 @@ per rebalance: the first rebalance builds the portfolio from cash and counts as
 1.0; later rebalances are `0.5 * sum(abs(w_new - w_old))`. Trading costs are not
 charged. In the demo, Ledoit-Wolf lowers mean turnover after the build from
 0.0860 to 0.0589, with slightly higher out-of-sample volatility.
+
+## Report
+
+```powershell
+python reports/build_report.py
+```
+
+Writes a self-contained `docs/index.html` from a fixed seed: daily
+volatilities, sample and Ledoit-Wolf covariance heatmaps, the efficient
+frontier for both covariance matrices with minimum-variance and risk parity
+points marked, and rolling minimum-variance returns and turnover with
+0/5/10/20 bps trading costs. Costs are applied only in the report, as
+`cost_bps / 10000` times one-way turnover on each rebalance day. The page is
+built from one synthetic four-asset sample, not market data.
 
 ## Rules
 
@@ -116,6 +146,8 @@ charged. In the demo, Ledoit-Wolf lowers mean turnover after the build from
   `[2, n_observations - 1]`, `rebalance_every >= 1`, `covariance` is `"sample"`,
   `"ledoit_wolf"` or a callable taking a window of returns, and `weights_fn(cov)`
   must return valid weights.
+- For `efficient_frontier`, `expected_returns` must be a finite 1D array with
+  one value per asset and `n_points` an integer of at least 2.
 
 ## Tests
 
@@ -124,15 +156,17 @@ pytest
 python examples/demo.py
 ```
 
-111 tests cover the covariance formulas, agreement with scikit-learn, weight
-optimality and KKT conditions, equal risk contributions, scale invariance,
-rolling window isolation, turnover accounting and input validation.
+150 tests cover the covariance formulas, agreement with scikit-learn, weight
+optimality and KKT conditions, frontier monotonicity and KKT conditions, equal
+risk contributions, scale invariance, rolling window isolation, turnover and
+report cost accounting, report structure and input validation.
 
 ## Limitations
 
 - Long-only fully invested portfolios only. There are no upper bounds,
-  turnover penalties or transaction costs yet.
+  turnover penalties or stress tests yet.
 - Risk parity weights are always strictly positive, so zero positions are not
   possible.
-- No efficient frontier, covariance heatmaps, stress tests or report yet.
 - Rolling allocation reports turnover but does not charge trading costs.
+- The report is a single synthetic sample; the frontier uses historical mean
+  returns as expected returns, which are noisy.
