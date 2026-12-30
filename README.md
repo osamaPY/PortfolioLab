@@ -39,7 +39,7 @@ Requires Python 3.10+, NumPy and SciPy.
 Install the tagged release from GitHub:
 
 ```powershell
-pip install "portfoliolab @ git+https://github.com/osamaPY/PortfolioLab.git@v0.4.0"
+pip install "portfoliolab @ git+https://github.com/osamaPY/PortfolioLab.git@v0.4.1"
 ```
 
 For development:
