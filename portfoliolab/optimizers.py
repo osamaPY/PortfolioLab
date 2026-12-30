@@ -150,7 +150,7 @@ def efficient_frontier(expected_returns, cov, n_points=20):
     least_variance = min_variance_weights(matrix)
     min_return = float(least_variance @ mu)
     max_return = float(np.max(mu))
-    if max_return - min_return <= 0.0:
+    if np.ptp(mu) == 0.0 or max_return - min_return <= 0.0:
         weights = least_variance[None, :]
         returns = weights @ mu
         volatilities = np.sqrt(np.einsum("ij,jk,ik->i", weights, matrix, weights))

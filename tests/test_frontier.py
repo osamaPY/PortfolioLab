@@ -104,6 +104,25 @@ def test_frontier_equal_expected_returns_is_single_point():
     )
 
 
+@pytest.mark.parametrize(
+    ("mu", "cov"),
+    [
+        ([0.01, 0.01], np.diag([1.0, 2.0])),
+        ([0.1, 0.1], np.array([[0.04, 0.005], [0.005, 0.01]])),
+        ([-0.05, -0.05, -0.05], np.diag([1.0, 2.0, 0.5])),
+    ],
+)
+def test_frontier_equal_expected_returns_with_rounding(mu, cov):
+    # least_variance @ mu can round just below max(mu) even when all mu are equal.
+    expected = min_variance_weights(cov)
+    result = efficient_frontier(mu, cov, n_points=5)
+    assert result.returns.shape == (1,)
+    assert np.allclose(result.weights, [expected])
+    assert result.volatilities[0] == pytest.approx(
+        np.sqrt(expected @ cov @ expected)
+    )
+
+
 def test_frontier_accepts_lists_and_numpy_integer():
     cov = [[0.04, 0.005], [0.005, 0.01]]
     mu = [0.001, 0.002]
