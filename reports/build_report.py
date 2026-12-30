@@ -20,6 +20,7 @@ from portfoliolab import (
     ConstraintReport,
     EfficientFrontier,
     RollingAllocation,
+    apply_trading_costs,
     check_weights,
     efficient_frontier,
     ledoit_wolf_covariance,
@@ -197,16 +198,6 @@ def rolling_turnover_checks(cases, limit=ROLLING_TURNOVER_LIMIT):
             )
         )
     return counts
-
-
-def _net_returns(allocation, cost_bps):
-    """Charge ``cost_bps`` times one-way turnover on each rebalance day."""
-    if not np.isfinite(cost_bps) or cost_bps < 0.0:
-        raise ValueError("cost_bps must be finite and non-negative")
-    net = allocation.portfolio_returns.copy()
-    offsets = allocation.rebalance_indices - allocation.rebalance_indices[0]
-    net[offsets] -= (cost_bps / 10_000.0) * allocation.turnover
-    return net
 
 
 def _cumulative_growth(returns):
@@ -454,7 +445,7 @@ def _rolling_table(cases):
         allocation = case.allocation
         cells = []
         for cost in COST_BPS:
-            growth = _cumulative_growth(_net_returns(allocation, cost))
+            growth = _cumulative_growth(apply_trading_costs(allocation, cost))
             cells.append(f"<td>{100.0 * (growth[-1] - 1.0):.2f}%</td>")
         mean_turnover = allocation.turnover[1:].mean()
         body.append(
@@ -562,7 +553,7 @@ def _rolling_svg(cases):
     legend_items = []
     for case in cases:
         for cost in (0, 10):
-            growth = _cumulative_growth(_net_returns(case.allocation, cost))
+            growth = _cumulative_growth(apply_trading_costs(case.allocation, cost))
             days = np.arange(1, len(growth) + 1)
             series.append(
                 (
@@ -601,12 +592,12 @@ def _findings(sample_cases, rolling, shrinkage, stress, constraints, turnover_ch
     )
     sample_roll, shrunk_roll = rolling
     sample_cost = 100.0 * (
-        _cumulative_growth(_net_returns(sample_roll.allocation, 10))[-1]
-        - _cumulative_growth(_net_returns(sample_roll.allocation, 0))[-1]
+        _cumulative_growth(apply_trading_costs(sample_roll.allocation, 10))[-1]
+        - _cumulative_growth(apply_trading_costs(sample_roll.allocation, 0))[-1]
     )
     shrunk_cost = 100.0 * (
-        _cumulative_growth(_net_returns(shrunk_roll.allocation, 10))[-1]
-        - _cumulative_growth(_net_returns(shrunk_roll.allocation, 0))[-1]
+        _cumulative_growth(apply_trading_costs(shrunk_roll.allocation, 10))[-1]
+        - _cumulative_growth(apply_trading_costs(shrunk_roll.allocation, 0))[-1]
     )
     stress_by_key = {(row.covariance, row.scenario): row for row in stress}
     sample_corr = stress_by_key[(sample_frontier.name, "correlation 0.9")]
@@ -760,9 +751,9 @@ portfolio (all weight in asset {int(np.argmax(mu)) + 1}).</p>
 <section>
 <h2>Rolling allocation and turnover</h2>
 <p>Weights are re-estimated every {REBALANCE_EVERY} days from the previous
-{WINDOW} days and held until the next rebalance. Costs are charged only in
-this report as <code>cost_bps / 10000</code> times one-way turnover on each
-rebalance day.</p>
+{WINDOW} days and held until the next rebalance. Costs are charged with
+<code>apply_trading_costs</code> as <code>cost_bps / 10000</code> times
+one-way turnover on each rebalance day.</p>
 {_rolling_table(rolling)}
 <div class="chart">
 {rolling_svg}
@@ -799,8 +790,8 @@ of the code, not evidence about real markets.</li>
 noisy. Portfolios are long-only and fully invested with no upper bounds or
 risk-free asset.</li>
 <li>Rolling allocation uses one window ({WINDOW} days) and one rebalance
-schedule ({REBALANCE_EVERY} days). Transaction costs are applied in the report
-only, not by <code>rolling_allocations</code>.</li>
+schedule ({REBALANCE_EVERY} days). Transaction costs are a flat charge per
+unit of one-way turnover, not a market-impact model.</li>
 <li>Stress scenarios are simple shocks to one covariance estimate, not
 historical crisis replays.</li>
 </ul>

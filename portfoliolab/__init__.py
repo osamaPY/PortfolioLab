@@ -13,13 +13,14 @@ from .optimizers import (
     risk_contributions,
     risk_parity_weights,
 )
-from .rolling import RollingAllocation, rolling_allocations
+from .rolling import RollingAllocation, apply_trading_costs, rolling_allocations
 from .stress import stress_covariance
 
 __all__ = [
     "ConstraintReport",
     "EfficientFrontier",
     "RollingAllocation",
+    "apply_trading_costs",
     "check_weights",
     "efficient_frontier",
     "ledoit_wolf_covariance",
