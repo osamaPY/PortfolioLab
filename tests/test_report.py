@@ -4,12 +4,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from portfoliolab import min_variance_weights, rolling_allocations
+from portfoliolab import apply_trading_costs, min_variance_weights, rolling_allocations
 from reports.build_report import (
     LABELS,
     MAX_WEIGHT,
     _heatmap_table,
-    _net_returns,
     _svg_line_chart,
     build_report,
     constraint_cases,
@@ -149,7 +148,7 @@ def test_rolling_turnover_checks_use_rebalances_after_first_build():
     }
 
 
-def test_net_returns_charges_turnover_on_rebalance_days_only():
+def test_apply_trading_costs_charges_turnover_on_rebalance_days_only():
     rng = np.random.default_rng(3)
     returns = rng.normal(0.0, 0.01, size=(9, 4))
     allocation = rolling_allocations(
@@ -158,26 +157,26 @@ def test_net_returns_charges_turnover_on_rebalance_days_only():
         rebalance_every=2,
     )
     before = allocation.portfolio_returns.copy()
-    net = _net_returns(allocation, 10.0)
+    net = apply_trading_costs(allocation, 10.0)
     rate = 10.0 / 10_000.0
 
     expected = before.copy()
     expected[0] -= rate * allocation.turnover[0]
     expected[2] -= rate * allocation.turnover[1]
     assert np.allclose(net, expected)
-    assert np.allclose(_net_returns(allocation, 0.0), before)
+    assert np.allclose(apply_trading_costs(allocation, 0.0), before)
     assert np.array_equal(allocation.portfolio_returns, before)
 
 
 @pytest.mark.parametrize("cost_bps", [-1.0, np.nan, np.inf])
-def test_net_returns_rejects_bad_cost(cost_bps):
+def test_apply_trading_costs_rejects_bad_cost(cost_bps):
     rng = np.random.default_rng(4)
     allocation = rolling_allocations(
         rng.normal(0.0, 0.01, size=(8, 2)),
         window=4,
     )
     with pytest.raises(ValueError):
-        _net_returns(allocation, cost_bps)
+        apply_trading_costs(allocation, cost_bps)
 
 
 def test_heatmap_table_formats_and_escapes_labels():

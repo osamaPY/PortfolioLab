@@ -121,9 +121,9 @@ portfolio (all weight in asset 3).</p>
 <section>
 <h2>Rolling allocation and turnover</h2>
 <p>Weights are re-estimated every 21 days from the previous
-60 days and held until the next rebalance. Costs are charged only in
-this report as <code>cost_bps / 10000</code> times one-way turnover on each
-rebalance day.</p>
+60 days and held until the next rebalance. Costs are charged with
+<code>apply_trading_costs</code> as <code>cost_bps / 10000</code> times
+one-way turnover on each rebalance day.</p>
 <div class="table-wrap"><table><thead><tr><th>covariance</th><th>0 bps</th><th>5 bps</th><th>10 bps</th><th>20 bps</th><th>oos vol</th><th>total turnover</th><th>mean turnover after build</th></tr></thead><tbody><tr><th scope="row">sample</th><td>-6.45%</td><td>-6.54%</td><td>-6.62%</td><td>-6.79%</td><td>0.00599</td><td>1.7744</td><td>0.0860</td></tr><tr><th scope="row">Ledoit-Wolf</th><td>-11.53%</td><td>-11.60%</td><td>-11.67%</td><td>-11.80%</td><td>0.00618</td><td>1.5302</td><td>0.0589</td></tr></tbody></table></div>
 <div class="chart">
 <svg viewBox="0 0 640 360" role="img" aria-label="cumulative out-of-sample return with and without costs">
@@ -189,8 +189,8 @@ of the code, not evidence about real markets.</li>
 noisy. Portfolios are long-only and fully invested with no upper bounds or
 risk-free asset.</li>
 <li>Rolling allocation uses one window (60 days) and one rebalance
-schedule (21 days). Transaction costs are applied in the report
-only, not by <code>rolling_allocations</code>.</li>
+schedule (21 days). Transaction costs are a flat charge per
+unit of one-way turnover, not a market-impact model.</li>
 <li>Stress scenarios are simple shocks to one covariance estimate, not
 historical crisis replays.</li>
 </ul>

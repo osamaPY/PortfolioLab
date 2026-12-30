@@ -20,9 +20,11 @@ quant research set.
 - `risk_contributions(weights, cov)`: share of portfolio variance contributed
   by each asset.
 - `rolling_allocations(returns, window, rebalance_every=1, covariance="sample",
-  weights_fn=min_variance_weights)`: applies an allocator on trailing windows
-  and returns out-of-sample daily returns and one-way turnover
-  (`RollingAllocation`).
+  weights_fn=min_variance_weights, cost_bps=0.0)`: applies an allocator on
+  trailing windows and returns out-of-sample daily returns and one-way turnover
+  (`RollingAllocation`), charging `cost_bps` per unit of turnover on rebalance
+  days when positive. `apply_trading_costs(allocation, cost_bps=0.0)` applies
+  the same charge to an existing allocation without changing it.
 - `efficient_frontier(expected_returns, cov, n_points=20)`: long-only
   mean-variance frontier from the minimum-variance portfolio to the
   highest-expected-return asset, returning returns, volatilities and weights
@@ -39,7 +41,7 @@ Requires Python 3.10+, NumPy and SciPy.
 Install the tagged release from GitHub:
 
 ```powershell
-pip install "portfoliolab @ git+https://github.com/osamaPY/PortfolioLab.git@v0.4.1"
+pip install "portfoliolab @ git+https://github.com/osamaPY/PortfolioLab.git@v0.4.2"
 ```
 
 For development:
@@ -135,9 +137,10 @@ Rolling allocation sets weights at index `t` from returns `t - window`
 through `t - 1` and applies them from day `t` to the next rebalance, so an
 estimation day is never part of the return it predicts. Turnover is one-way
 per rebalance: the first rebalance builds the portfolio from cash and counts as
-1.0; later rebalances are `0.5 * sum(abs(w_new - w_old))`. Trading costs are not
-charged. In the demo, Ledoit-Wolf lowers mean turnover after the build from
-0.0860 to 0.0589, with slightly higher out-of-sample volatility.
+1.0; later rebalances are `0.5 * sum(abs(w_new - w_old))`. When `cost_bps` is
+positive, `cost_bps` times one-way turnover is subtracted from each rebalance
+day's return. In the demo, Ledoit-Wolf lowers mean turnover after the build
+from 0.0860 to 0.0589, with slightly higher out-of-sample volatility.
 
 ## Report
 
@@ -153,9 +156,9 @@ points marked, and rolling minimum-variance returns and turnover with
 (double volatility, a triple volatility shock to asset 4, and all pairwise
 correlations set to 0.9) with re-minimized weights and turnover, and checks the
 static portfolios against a 60% position cap and the rolling rebalances against
-a 0.10 one-way turnover budget. Costs are applied only in the report, as
-`cost_bps / 10000` times one-way turnover on each rebalance day. The page is
-built from one synthetic four-asset sample, not market data.
+a 0.10 one-way turnover budget. Costs are applied with `apply_trading_costs`,
+which charges `cost_bps / 10000` times one-way turnover on each rebalance day.
+The page is built from one synthetic four-asset sample, not market data.
 
 ## Rules
 
@@ -167,7 +170,7 @@ built from one synthetic four-asset sample, not market data.
 - For `rolling_allocations`, `window` is an integer in
   `[2, n_observations - 1]`, `rebalance_every >= 1`, `covariance` is `"sample"`,
   `"ledoit_wolf"` or a callable taking a window of returns, and `weights_fn(cov)`
-  must return valid weights.
+  must return valid weights. `cost_bps` must be finite and non-negative.
 - For `efficient_frontier`, `expected_returns` must be a finite 1D array with
   one value per asset and `n_points` an integer of at least 2.
 - For `stress_covariance`, volatility multipliers must be positive and finite
@@ -184,10 +187,10 @@ pytest
 python examples/demo.py
 ```
 
-214 tests cover the covariance formulas, agreement with scikit-learn, weight
+225 tests cover the covariance formulas, agreement with scikit-learn, weight
 optimality and KKT conditions, frontier monotonicity and KKT conditions, equal
 risk contributions, scale invariance, rolling window isolation, turnover and
-report cost accounting, stress covariance scaling and correlation shocks,
+rolling cost accounting, stress covariance scaling and correlation shocks,
 constraint checks, report structure and input validation.
 
 ## Limitations
@@ -197,7 +200,8 @@ constraint checks, report structure and input validation.
   respect those limits.
 - Risk parity weights are always strictly positive, so zero positions are not
   possible.
-- Rolling allocation reports turnover but does not charge trading costs.
+- Rolling allocation trading costs are a flat charge per unit of one-way
+  turnover, not a market-impact model.
 - The report is a single synthetic sample; the frontier uses historical mean
   returns as expected returns, which are noisy.
 - Stress scenarios are simple shocks to one covariance estimate, not

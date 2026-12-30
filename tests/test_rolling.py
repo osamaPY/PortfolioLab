@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from portfoliolab import (
+    apply_trading_costs,
     ledoit_wolf_covariance,
     min_variance_weights,
     risk_contributions,
@@ -138,6 +139,39 @@ def test_rolling_single_asset():
     assert np.allclose(result.weights, np.ones((2, 1)))
     assert np.allclose(result.portfolio_returns, returns[4:, 0])
     assert np.allclose(result.turnover, [1.0, 0.0])
+
+
+def test_rolling_charges_costs_only_on_rebalance_days():
+    returns = _returns(seed=10, n=10, p=2)
+    gross = rolling_allocations(returns, window=3, rebalance_every=2)
+    net = rolling_allocations(returns, window=3, rebalance_every=2, cost_bps=10.0)
+    assert np.array_equal(net.weights, gross.weights)
+    assert np.array_equal(net.turnover, gross.turnover)
+    expected = gross.portfolio_returns.copy()
+    offsets = gross.rebalance_indices - gross.rebalance_indices[0]
+    expected[offsets] -= (10.0 / 10_000.0) * gross.turnover
+    assert np.allclose(net.portfolio_returns, expected)
+    assert np.allclose(apply_trading_costs(gross, 10.0), expected)
+    assert np.array_equal(
+        rolling_allocations(returns, window=3, rebalance_every=2, cost_bps=0.0)
+        .portfolio_returns,
+        gross.portfolio_returns,
+    )
+
+
+@pytest.mark.parametrize(
+    "cost_bps", [-1.0, np.nan, np.inf, True, "5", None]
+)
+def test_rolling_rejects_bad_cost(cost_bps):
+    with pytest.raises(ValueError):
+        rolling_allocations(
+            _returns(n=10, p=2), window=3, rebalance_every=2, cost_bps=cost_bps
+        )
+
+
+def test_apply_trading_costs_requires_rolling_allocation():
+    with pytest.raises(ValueError):
+        apply_trading_costs(object(), 10.0)
 
 
 def test_rolling_does_not_mutate_returns():
